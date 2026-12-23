@@ -6,7 +6,15 @@
   <img src="docs/panel.png" width="344" alt="KEF Control 中文控制面板，已连接书房的 LSX II，音量 32，当前选择 USB-C">
 </p>
 
-## 快速开始
+## 下载安装
+
+**[下载 v1.0 通用版 ZIP](https://github.com/Sioxas/KEF-Control-for-macOS/releases/download/v1.0/KEF-Control-v1.0-macOS-universal.zip)** · [发布说明与 SHA-256 校验文件](https://github.com/Sioxas/KEF-Control-for-macOS/releases/tag/v1.0)
+
+适用于 macOS 14 或更高版本。下载包同时包含 Apple 芯片和 Intel 版本，已在 Apple 芯片 Mac 上实机验证。解压后将 `KEF Control.app` 拖入「应用程序」文件夹并打开。
+
+应用采用本地临时签名，未经 Apple 公证，macOS 可能阻止首次打开。你也可以按下方步骤从源码构建。
+
+## 从源码构建
 
 需要 macOS 14 或更高版本，以及带有 Swift 编译器的 Xcode 或 Command Line Tools。已在 Apple 芯片 Mac、macOS 26.1 和 Swift 6.2.1 上验证构建。若尚未安装开发工具，先运行 `xcode-select --install`。
 
