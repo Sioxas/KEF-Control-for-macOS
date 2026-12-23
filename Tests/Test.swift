@@ -14,6 +14,34 @@ import Foundation
         let preferences = UserDefaults(suiteName:suite)!
         defer { preferences.removePersistentDomain(forName:suite) }
         let c = Control(port:port, defaults:preferences)
+        let expected = CommandLine.arguments[2]
+        precondition(c.language == .system)
+        precondition(c.language.text("Source") == (expected == "en" ? "Source" : "音源"))
+        let reason = Bundle.main.object(forInfoDictionaryKey:"NSLocalNetworkUsageDescription") as? String
+        precondition(reason?.hasPrefix(expected == "en" ? "Find" : "发现") == true)
+        let english = Language.english
+        let chinese = Language.chinese
+        func translations(_ lang: Language) throws -> [String:String] {
+            let url = lang.bundle.url(forResource:"Localizable", withExtension:"strings")!
+            let data = try Data(contentsOf:url)
+            return try PropertyListSerialization.propertyList(from:data,format:nil) as! [String:String]
+        }
+        let en = try translations(english)
+        let zh = try translations(chinese)
+        precondition(en.keys == zh.keys && !en.isEmpty)
+        for key in en.keys {
+            precondition(english.text(key) == key && chinese.text(key) != key && !chinese.text(key).isEmpty)
+        }
+        c.connect("bad host")
+        c.language = .chinese
+        precondition(c.message?.contains("请输入") == true)
+        c.language = .english
+        precondition(c.message?.hasPrefix("Enter an IPv4") == true)
+        precondition(Control(defaults:preferences).language == .english)
+        c.language = .system
+        precondition(Control(defaults:preferences).language == .system)
+        precondition(Input.optical.rawValue == "optical" && chinese.text(Input.optical.labelKey) == "光纤")
+        print("PASS: \(expected) system language, \(en.count) translations, permissions, switching and persistence")
         let client = KEF(host:"127.0.0.1",port:port)
         precondition(Device.address("192.168.1.300") == nil)
         precondition(Device.address("http://localhost/foo") == nil)
@@ -50,6 +78,7 @@ import Foundation
         try await client.send(.volume(48))
         await c.refresh()
         precondition(c.reading?.volume == 48)
+        try await client.send(.volume(50))
         print("PASS: device, volume coalescing and limits, mute, six inputs, rejected write rollback, external sync")
     }
 }

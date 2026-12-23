@@ -2,15 +2,15 @@ import Foundation
 
 enum Input: String, CaseIterable, Sendable {
     case usb, wifi, bluetooth, tv, optical, analog, coaxial
-    var label: String {
+    var labelKey: String {
         switch self {
         case .usb: "USB-C"
         case .wifi: "Wi-Fi"
-        case .bluetooth: "蓝牙"
+        case .bluetooth: "Bluetooth"
         case .tv: "HDMI ARC"
-        case .optical: "光纤"
+        case .optical: "Optical"
         case .analog: "AUX"
-        case .coaxial: "同轴"
+        case .coaxial: "Coaxial"
         }
     }
 }
@@ -86,13 +86,13 @@ enum Command: Sendable {
     }
 }
 
-enum KEFError: LocalizedError {
+enum KEFError: Error {
     case invalid, rejected, mismatch
-    var errorDescription: String? {
+    var messageKey: String {
         switch self {
-        case .invalid: "未收到有效的 KEF 音箱数据"
-        case .rejected: "音箱拒绝了操作，请检查音箱状态"
-        case .mismatch: "音箱未应用更改，已同步实际状态"
+        case .invalid: "Invalid response from the speaker."
+        case .rejected: "The speaker rejected the command."
+        case .mismatch: "Change failed. Speaker state restored."
         }
     }
 }

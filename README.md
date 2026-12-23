@@ -1,5 +1,7 @@
 # KEF Control for macOS
 
+**简体中文** · [English](README.en.md)
+
 从 Mac 菜单栏直接调节 KEF 音箱的音量、静音和切换输入音源。应用使用 SwiftUI 和 AppKit 编写，通过局域网连接音箱，无需登录或安装第三方运行库。
 
 <p align="center">
@@ -8,11 +10,17 @@
 
 ## 下载安装
 
-**[下载 v1.0 通用版 ZIP](https://github.com/Sioxas/KEF-Control-for-macOS/releases/download/v1.0/KEF-Control-v1.0-macOS-universal.zip)** · [发布说明与 SHA-256 校验文件](https://github.com/Sioxas/KEF-Control-for-macOS/releases/tag/v1.0)
+**[下载 v1.1 通用版 ZIP](https://github.com/Sioxas/KEF-Control-for-macOS/releases/download/v1.1/KEF-Control-v1.1-macOS-universal.zip)** · [发布说明与 SHA-256 校验文件](https://github.com/Sioxas/KEF-Control-for-macOS/releases/tag/v1.1)
 
 适用于 macOS 14 或更高版本。下载包同时包含 Apple 芯片和 Intel 版本，已在 Apple 芯片 Mac 上实机验证。解压后将 `KEF Control.app` 拖入「应用程序」文件夹并打开。
 
 应用采用本地临时签名，未经 Apple 公证，macOS 可能阻止首次打开。你也可以按下方步骤从源码构建。
+
+## 语言设置
+
+应用默认跟随 macOS 的语言偏好。点菜单栏的双音箱图标，再点右上角齿轮，在底部选择「跟随系统」「English」或「简体中文」。切换立即生效，退出后会保留选择。没有连接音箱时，也可以直接在连接页切换语言。
+
+音箱名称保留设备上的原始设置。系统权限弹窗的语言由 macOS 决定。
 
 ## 从源码构建
 
@@ -25,7 +33,7 @@ cd KEF-Control-for-macOS
 open "build/KEF Control.app"
 ```
 
-构建脚本会生成适用于当前 Mac 架构的应用和图标，并完成本地临时签名。应用未经 Apple 公证。如需长期使用，可将 `build/KEF Control.app` 拖到「应用程序」文件夹。
+默认构建当前 Mac 架构的应用。如需同时支持 Apple 芯片和 Intel，请改用 `UNIVERSAL=1 ./build.sh`。构建结果保存在 `build/KEF Control.app`。
 
 ## 连接与操作
 
@@ -76,7 +84,7 @@ USB-C 用于传输音频。应用通过 Bonjour 的 `_kef-info._tcp` 服务发�
 ./test.sh
 ```
 
-测试覆盖设备识别、连续音量调节、音量上下限、静音、六路音源切换、写入被拒后的状态恢复，以及外部更改同步。
+测试在英文和简体中文环境下分别运行，检查翻译资源、权限提示、即时切换和语言偏好保存。音箱测试覆盖设备识别、连续音量调节、音量上下限、静音、六路音源切换、写入被拒后的状态恢复，以及外部更改同步。
 
 | 文件 | 用途 |
 | --- | --- |
@@ -84,6 +92,8 @@ USB-C 用于传输音频。应用通过 Bonjour 的 `_kef-info._tcp` 服务发�
 | [Panel.swift](Sources/Panel.swift) | 控制面板与音箱选择界面 |
 | [Control.swift](Sources/Control.swift) | Bonjour 发现、连接、指令队列和状态同步 |
 | [KEF.swift](Sources/KEF.swift) | 机型与音源映射、HTTP 请求与响应解析 |
+| [Language.swift](Sources/Language.swift) | 界面语言选择与本地化资源加载 |
+| [英文资源](Resources/en.lproj) · [中文资源](Resources/zh-Hans.lproj) | 界面文本与本地网络权限说明 |
 | [Artwork.swift](Resources/Artwork.swift) | 构建时绘制应用图标和音箱插图 |
 | [Tests](Tests) | 本地模拟服务与集成测试 |
 

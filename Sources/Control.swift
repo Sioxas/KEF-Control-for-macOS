@@ -8,7 +8,11 @@ final class Control: NSObject, ObservableObject {
     @Published var devices: [Device] = []
     @Published var settings = false
     @Published var busy = false
-    @Published var message: String?
+    @Published var language: Language {
+        didSet { defaults.set(language.rawValue, forKey: "language") }
+    }
+    @Published private var messageKey: String?
+    var message: String? { messageKey.map(language.text) }
     @Published var switching = false
     @Published var connecting = false
     @Published var searching = false
@@ -29,6 +33,7 @@ final class Control: NSObject, ObservableObject {
     init(port: Int = 80, defaults: UserDefaults = .standard) {
         self.port = port
         self.defaults = defaults
+        self.language = Language(rawValue: defaults.string(forKey: "language") ?? "") ?? .system
         super.init()
     }
 
@@ -84,11 +89,11 @@ final class Control: NSObject, ObservableObject {
 
     private func report(_ text: String?) {
         expiry?.cancel()
-        message = text
+        messageKey = text
         if text != nil && device != nil {
             expiry = Task {
                 try? await Task.sleep(for: .seconds(5))
-                if !Task.isCancelled { message = nil }
+                if !Task.isCancelled { messageKey = nil }
             }
         }
     }
@@ -96,7 +101,7 @@ final class Control: NSObject, ObservableObject {
     func connect(_ raw: String, manual: Bool = true) {
         guard !busy else { return }
         guard let host = Device.address(raw) else {
-            report("请输入 IPv4 地址或以 .local 结尾的主机名")
+            report("Enter an IPv4 address or a .local hostname.")
             return
         }
         generation += 1
@@ -117,7 +122,7 @@ final class Control: NSObject, ObservableObject {
                 if manual { settings = false }
             } catch {
                 guard token == generation else { return }
-                report("连接失败，请检查音箱地址和本地网络权限")
+                report("Check the speaker address and Local Network access.")
             }
         }
     }
@@ -132,7 +137,7 @@ final class Control: NSObject, ObservableObject {
         } catch {
             guard token == generation, version == revision else { return }
             reading = nil
-            report("音箱已离线，正在重连…")
+            report("Speaker offline. Reconnecting…")
         }
     }
 
@@ -190,7 +195,7 @@ final class Control: NSObject, ObservableObject {
                     }
                     if attempt == 4 {
                         reading = state
-                        report(KEFError.mismatch.localizedDescription)
+                        report(KEFError.mismatch.messageKey)
                         return
                     }
                 }
@@ -199,7 +204,7 @@ final class Control: NSObject, ObservableObject {
             pending.removeAll()
             reading = nil
             reading = try? await client.snapshot()
-            report((error as? KEFError)?.localizedDescription ?? "操作失败，请检查网络连接")
+            report((error as? KEFError)?.messageKey ?? "Check your network and try again.")
         }
     }
 }

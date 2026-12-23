@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var statusItem: NSStatusItem!
@@ -6,18 +7,27 @@ import SwiftUI
     private let control = Control()
     private var keys: Any?
 
-    func applicationDidFinishLaunching(_ notification: Notification) {
+    private var menuLanguage: AnyCancellable?
+
+    private func updateMenu(_ language: Language) {
+        let tr = language.text
         let menu = NSMenu()
-        let edit = NSMenu(title:"编辑")
-        for (title, action, key) in [("剪切", #selector(NSText.cut(_:)), "x"),
-                                     ("复制", #selector(NSText.copy(_:)), "c"),
-                                     ("粘贴", #selector(NSText.paste(_:)), "v"),
-                                     ("全选", #selector(NSText.selectAll(_:)), "a")] {
+        let edit = NSMenu(title:tr("Edit"))
+        for (title, action, key) in [(tr("Cut"), #selector(NSText.cut(_:)), "x"),
+                                     (tr("Copy"), #selector(NSText.copy(_:)), "c"),
+                                     (tr("Paste"), #selector(NSText.paste(_:)), "v"),
+                                     (tr("Select All"), #selector(NSText.selectAll(_:)), "a")] {
             edit.addItem(withTitle:title,action:action,keyEquivalent:key)
         }
-        let item = menu.addItem(withTitle:"编辑", action:nil, keyEquivalent:"")
+        let item = menu.addItem(withTitle:tr("Edit"), action:nil, keyEquivalent:"")
         item.submenu = edit
         NSApp.mainMenu = menu
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        menuLanguage = control.$language.sink { [weak self] language in
+            self?.updateMenu(language)
+        }
         statusItem = NSStatusBar.system.statusItem(withLength:NSStatusItem.squareLength)
         if let button = statusItem.button {
             let glyph = NSImage(systemSymbolName:"hifispeaker.2.fill",accessibilityDescription:"KEF Control")

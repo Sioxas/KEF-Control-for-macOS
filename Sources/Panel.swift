@@ -70,6 +70,7 @@ private struct InputGlyph: View {
 }
 
 private struct VolumeBar: View {
+    let label: String
     let level: Int
     let muted: Bool
     let change: (Int) -> Void
@@ -93,7 +94,7 @@ private struct VolumeBar: View {
                 change(Int((($0.location.x - 8) / span * 100).rounded()))
             })
         }.frame(height:28)
-        .accessibilityElement().accessibilityLabel("音量").accessibilityValue("\(level)")
+        .accessibilityElement().accessibilityLabel(label).accessibilityValue("\(level)")
         .accessibilityAdjustableAction { change(level + ($0 == .increment ? 1 : -1)) }
     }
 }
@@ -101,6 +102,7 @@ private struct VolumeBar: View {
 struct Panel: View {
     @ObservedObject var control: Control
     @State private var host = ""
+    private func tr(_ key: String) -> String { control.language.text(key) }
     private var state: Reading? { control.reading }
     private var useSettings: Bool { control.settings || state == nil }
     var body: some View {
@@ -110,12 +112,12 @@ struct Panel: View {
                 Text("Control").font(.system(size:15,weight:.medium)).foregroundStyle(secondaryInk)
                 Spacer()
                 if useSettings && state != nil {
-                    Button("完成") { control.settings = false }.buttonStyle(.plain).foregroundStyle(copper)
+                    Button(tr("Done")) { control.settings = false }.buttonStyle(.plain).foregroundStyle(copper)
                         .frame(height:30)
                 } else if !useSettings {
-                    IconButton(icon:"gearshape",label:"音箱设置") { control.settings = true }
+                    IconButton(icon:"gearshape",label:tr("Speaker settings")) { control.settings = true }
                 } else {
-                    IconButton(icon:"arrow.clockwise",label:"重新搜索") { control.scan() }
+                    IconButton(icon:"arrow.clockwise",label:tr("Rescan")) { control.scan() }
                 }
             }.frame(height:30)
             if useSettings {
@@ -139,7 +141,7 @@ struct Panel: View {
                 VStack(alignment:.leading,spacing:6) {
                     HStack(spacing:6) {
                         Circle().fill(state.standby ? copper : live).frame(width:6,height:6)
-                        Text(control.switching ? "正在切换" : (state.standby ? "待机" : "已连接"))
+                        Text(control.switching ? tr("Switching…") : (state.standby ? tr("Standby") : tr("Connected")))
                             .font(.system(size:11,weight:.medium)).foregroundStyle(secondaryInk)
                     }
                     Text(device.family).font(.system(size:25,weight:.semibold))
@@ -153,21 +155,21 @@ struct Panel: View {
             Divider().opacity(0.6)
             HStack(spacing:8) {
                 IconButton(icon:state.muted ? "speaker.slash.fill" : "speaker.wave.2.fill",
-                           label:state.muted ? "取消静音" : "静音",active:state.muted) { control.toggleMute() }
+                           label:state.muted ? tr("Unmute") : tr("Mute"),active:state.muted) { control.toggleMute() }
                 Text("\(state.volume)").font(.system(size:31,weight:.medium,design:.rounded)).monospacedDigit()
-                if state.muted { Text("已静音").foregroundStyle(copper).font(.system(size:11)) }
+                if state.muted { Text(tr("Muted")).foregroundStyle(copper).font(.system(size:11)) }
                 Spacer()
-                IconButton(icon:"minus",label:"降低音量",filled:true,size:13) { control.adjust(state.volume-1) }
-                IconButton(icon:"plus",label:"提高音量",filled:true,size:13) { control.adjust(state.volume+1) }
+                IconButton(icon:"minus",label:tr("Volume down"),filled:true,size:13) { control.adjust(state.volume-1) }
+                IconButton(icon:"plus",label:tr("Volume up"),filled:true,size:13) { control.adjust(state.volume+1) }
             }.padding(.top,13)
-            VolumeBar(level:state.volume,muted:state.muted,change:control.adjust).padding(.top,3)
+            VolumeBar(label:tr("Volume"),level:state.volume,muted:state.muted,change:control.adjust).padding(.top,3)
             HStack {
-                Text("音源").font(.system(size:13,weight:.semibold))
+                Text(tr("Source")).font(.system(size:13,weight:.semibold)).fixedSize()
                 Spacer()
                 if let msg = control.message {
-                    Text(msg).font(.system(size:11)).foregroundStyle(copper)
+                    Text(msg).font(.system(size:11)).foregroundStyle(copper).lineLimit(1).minimumScaleFactor(0.8)
                 } else if state.standby {
-                    Text("选择音源以唤醒").font(.system(size:11)).foregroundStyle(secondaryInk)
+                    Text(tr("Select a source to wake")).font(.system(size:11)).foregroundStyle(secondaryInk)
                 } else if control.switching {
                     ProgressView().controlSize(.small)
                 }
@@ -179,7 +181,7 @@ struct Panel: View {
                     Button { control.select(item) } label: {
                         VStack(spacing:5) {
                             InputGlyph(item:item)
-                            Text(item.label).font(.system(size:12,weight:.medium)).lineLimit(1).minimumScaleFactor(0.8)
+                            Text(tr(item.labelKey)).font(.system(size:12,weight:.medium)).lineLimit(1).minimumScaleFactor(0.8)
                         }.foregroundStyle(selected ? copper : Color(white:0.89))
                             .frame(maxWidth:.infinity).frame(height:60)
                             .background(selected ? copper.opacity(0.13) : .white.opacity(0.06),
@@ -187,26 +189,26 @@ struct Panel: View {
                             .overlay(RoundedRectangle(cornerRadius:11)
                                 .strokeBorder(selected ? copper.opacity(0.69) : .white.opacity(0.065),lineWidth:1))
                     }.buttonStyle(Press(radius:11))
-                        .accessibilityLabel(item.label).accessibilityAddTraits(selected ? .isSelected : [])
+                        .accessibilityLabel(tr(item.labelKey)).accessibilityAddTraits(selected ? .isSelected : [])
                         .disabled(control.switching)
                 }
             }
         }
     }
     private var connection: some View {
-        VStack(alignment:.leading,spacing:12) {
+        VStack(alignment:.leading,spacing:9) {
             HStack {
-                Text("选择音箱").font(.system(size:20,weight:.semibold))
+                Text(tr("Choose a speaker")).font(.system(size:20,weight:.semibold))
                 Spacer()
                 if control.searching || control.connecting { ProgressView().controlSize(.small) }
-                if state != nil { IconButton(icon:"arrow.clockwise",label:"重新搜索") { control.scan() } }
+                if state != nil { IconButton(icon:"arrow.clockwise",label:tr("Rescan")) { control.scan() } }
             }.frame(height:30)
             Group {
                 if control.devices.isEmpty {
                     VStack(spacing:8) {
                         Image(systemName:"hifispeaker.2").font(.system(size:28)).foregroundStyle(copper)
-                        Text(control.connecting ? "正在连接音箱…" : (control.searching ? "正在搜索附近的 KEF 音箱…" : "未发现音箱"))
-                        Text("请允许本地网络访问，并确保 Mac 和音箱\n连接到同一个局域网。")
+                        Text(control.connecting ? tr("Connecting…") : (control.searching ? tr("Searching for KEF speakers…") : tr("No speakers found")))
+                        Text(tr("Allow Local Network access and connect your Mac and speaker to the same network."))
                             .multilineTextAlignment(.center).font(.system(size:12)).foregroundStyle(secondaryInk)
                     }.frame(maxWidth:.infinity,maxHeight:.infinity)
                 } else {
@@ -228,24 +230,36 @@ struct Panel: View {
                         }
                     }
                 }
-            }.frame(height:126)
-            Text("手动连接").fontWeight(.medium)
+            }.frame(height:109)
+            Text(tr("Connect manually")).fontWeight(.medium)
             HStack {
-                TextField("音箱 IP 地址或 .local 主机名",text:$host)
+                TextField(tr("Speaker IP or .local hostname"),text:$host)
                     .textFieldStyle(.plain).onSubmit { control.connect(host) }
                     .padding(9).background(.white.opacity(0.07),in:RoundedRectangle(cornerRadius:8))
                 Button { control.connect(host) } label: {
-                    Text("连接").fontWeight(.medium).foregroundStyle(Color(white:0.1))
-                        .frame(width:58,height:34).background(copper,in:RoundedRectangle(cornerRadius:8))
+                    Text(tr("Connect")).fontWeight(.medium).foregroundStyle(Color(white:0.1))
+                        .frame(width:72,height:34).background(copper,in:RoundedRectangle(cornerRadius:8))
                 }.buttonStyle(Press()).disabled(control.busy || control.connecting)
             }
-            Text(control.message ?? "").font(.system(size:12)).foregroundStyle(copper).lineLimit(2)
+            if let message = control.message {
+                Text(message).font(.system(size:12)).foregroundStyle(copper).lineLimit(2)
+                    .fixedSize(horizontal:false, vertical:true)
+            }
             Spacer(minLength:0)
+            HStack {
+                Text(tr("Language")).font(.system(size:12, weight:.medium))
+                Spacer(minLength:4)
+                Picker(tr("Language"), selection:$control.language) {
+                    Text(tr("System")).tag(Language.system)
+                    Text(verbatim:"English").tag(Language.english)
+                    Text(verbatim:"简体中文").tag(Language.chinese)
+                }.pickerStyle(.segmented).labelsHidden().accessibilityLabel(tr("Language"))
+            }
             Divider()
             HStack {
-                Button("退出 KEF Control") { NSApp.terminate(nil) }.buttonStyle(.plain)
+                Button(tr("Quit KEF Control")) { NSApp.terminate(nil) }.buttonStyle(.plain)
                 Spacer()
-                Text("v1.0").font(.system(size:11))
+                Text(verbatim:"v" + (Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "–")).font(.system(size:11))
             }.foregroundStyle(secondaryInk)
         }.padding(.top,15)
     }
